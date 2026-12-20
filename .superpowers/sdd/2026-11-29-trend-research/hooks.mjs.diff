@@ -1,0 +1,158 @@
+--- .superpowers/sdd/2026-11-29-trend-research/backup/hooks.mjs	2026-11-29 13:17:52.124042531 +0545
++++ fb/hooks.mjs	2026-11-29 13:20:25.778981907 +0545
+@@ -20,6 +20,7 @@
+  */
+ 
+ import { readFileSync, writeFileSync } from "fs";
++import { formatViews } from "./trends.mjs";
+ 
+ // ─── FORMATS ─────────────────────────────────────────────────────────────────
+ // Each format is a proven short-form structure. `segments` are the roles of
+@@ -252,12 +253,15 @@
+  *   FLOW_HOOK      – a hook text; matched against the bank, else used as-is
+  *   FLOW_TOPIC     – a free topic; ChatGPT writes a hook in the bank's style
+  *   FLOW_FORMAT    – force a format key for any of these
+- *   FLOW_HOOK_MODE – bank | generate | mix (default mix)
++ *   FLOW_HOOK_MODE – trend | bank | generate | mix (default trend)
++ *       trend    – ChatGPT picks the strongest of the researched `trends`
++ *                  (fb/trends.mjs) and builds an original Reel on it; with no
++ *                  trends it falls back to mix and marks the plan `fallback`
+  *       bank     – a random bank entry whose topic is not in recent history
+  *       generate – ChatGPT invents a brand-new hook + topic in the bank's style
+  *       mix      – either, at random (FLOW_HOOK_GENERATE_RATE, default 0.5)
+  */
+-export function pickPlan() {
++export function pickPlan({ trends = [] } = {}) {
+   const forcedFormat = FORMATS[process.env.FLOW_FORMAT] ? process.env.FLOW_FORMAT : null;
+   const history = readHistory();
+   const base = { examples: sampleHooks(), avoid: history, area: randomOf(AREAS) };
+@@ -284,7 +288,15 @@
+     };
+   }
+ 
+-  const mode = (process.env.FLOW_HOOK_MODE || "mix").toLowerCase();
++  let mode = (process.env.FLOW_HOOK_MODE || "trend").toLowerCase();
++  let fallback = false;
++  if (mode === "trend") {
++    if (trends.length > 0) {
++      return { ...base, hook: null, topic: null, format: forcedFormat || null, source: "trend", trends };
++    }
++    mode = "mix";
++    fallback = true;
++  }
+   const rate = Number(process.env.FLOW_HOOK_GENERATE_RATE ?? 0.5);
+   const fresh = HOOK_BANK.filter((e) => !history.includes(e.topic));
+   const generate =
+@@ -297,12 +309,27 @@
+       topic: null,
+       format: forcedFormat || randomOf(Object.keys(FORMATS)),
+       source: "generated",
++      ...(fallback ? { fallback } : {}),
+     };
+   }
+ 
+   // Bank exhausted (or history longer than the bank) — fall back to all of it.
+   const entry = randomOf(fresh.length > 0 ? fresh : HOOK_BANK);
+-  return { ...base, ...entry, format: forcedFormat || entry.format, source: "bank" };
++  return { ...base, ...entry, format: forcedFormat || entry.format, source: "bank", ...(fallback ? { fallback } : {}) };
++}
++
++/**
++ * Reads the plan fields ChatGPT reports in its META block. `format` is always
++ * a valid FORMATS key: the reported one, else `fallbackFormat`, else
++ * "stop-doing". INSPIRED_BY may come back as a bare id or a Shorts URL.
++ */
++export function readPlanMeta(meta, fallbackFormat) {
++  const field = (k) => (String(meta || "").match(new RegExp(`^${k}:\\s*(.+)$`, "mi")) || [])[1]?.trim() || null;
++  const reported = field("FORMAT")?.toLowerCase().replace(/[^a-z-]/g, "");
++  const format = FORMATS[reported] ? reported : FORMATS[fallbackFormat] ? fallbackFormat : "stop-doing";
++  const raw = field("INSPIRED_BY");
++  const id = raw?.match(/shorts\/([\w-]{6,})/)?.[1] || raw?.match(/^[\w-]{6,}$/)?.[0] || null;
++  return { topic: field("TOPIC"), format, inspiredBy: id };
+ }
+ 
+ // ─── MASTER PROMPT ───────────────────────────────────────────────────────────
+@@ -314,21 +341,42 @@
+ //   - Frame ONE decides the swipe. The old prompt typed code into an empty
+ //     editor, so the first second of every Reel was a blank dark screen —
+ //     the single worst thing a Reel can open on.
+-export function buildMasterPrompt({ hook, topic, format, aspect, delimiter, examples: examples_, avoid, area }) {
+-  const f = FORMATS[format];
++const trendWhy = (t) =>
++  t.source === "search" ? `search: "${t.query}"` : `breakout: ${t.ratio.toFixed(1)}× ${t.channel}'s median`;
++
++export function buildMasterPrompt({ hook, topic, format, aspect, delimiter, examples: examples_, avoid, area, trends }) {
++  const f = FORMATS[format] || null;
++  const hasTrends = Array.isArray(trends) && trends.length > 0;
+   const examples = (examples_ || []).map((h) => `"${h}"`).join(", ");
+   const hookLine = hook
+     ? `HOOK (use VERBATIM): "${hook}"\n`
+     : `HOOK: invent a brand-new one in EXACTLY the style of these proven hooks: ${examples}. ` +
+       `Max 8 words, title case, no emoji, no question-mark clickbait. It must suit the ` +
+-      `"${FORMATS[format].name}" format and promise something the video actually delivers.\n`;
++      `${f ? `"${f.name}"` : "chosen"} format and promise something the video actually delivers.\n`;
++  const avoidLine = avoid?.length ? ` Do NOT repeat any of these recent topics: ${avoid.map((t) => `"${t}"`).join("; ")}.` : "";
+   const topicLine = topic
+     ? `TOPIC: ${topic}\n`
++    : hasTrends
++    ? `TOPIC: the topic of the Short you picked below, made specific and fixable in under six lines of code.${avoidLine}\n`
+     : `TOPIC: pick one real, specific ${area || "frontend"} fix that fits the hook — a pain a ` +
+       `frontend dev has actually hit, fixable in under six lines, legible as code on a phone. ` +
+       `Prefer modern features developers have not heard of yet.` +
+-      (avoid?.length ? ` Do NOT repeat any of these recent topics: ${avoid.map((t) => `"${t}"`).join("; ")}.` : "") +
++      avoidLine +
+       `\n`;
++  const trendBlock = hasTrends
++    ? `\nPROVEN SHORTS IN THIS NICHE RIGHT NOW (id — title — views — why it counts):\n` +
++      trends.map((t) => `${t.id} — "${t.title}" — ${formatViews(t.views)} views — ${trendWhy(t)}\n`).join("") +
++      `Pick the ONE whose underlying topic is strongest for frontend developers and that our page has not ` +
++      `covered. Teach that same idea as an ORIGINAL Reel: your own hook in the style below, your own code ` +
++      `example, your own format. Never reuse their title, wording or code. Skip memes, roadmaps and ` +
++      `anything that is not a concrete, teachable code fix.\n`
++    : "";
++  const formatLine = f
++    ? `FORMAT: ${f.name}\n`
++    : `FORMAT: choose the one of these that best fits the topic you picked:\n` +
++      Object.entries(FORMATS)
++        .map(([key, x]) => `- ${key} (${x.name}):\n` + x.segments.map((sg, i) => `    Segment ${i + 1} — ${sg}\n`).join(""))
++        .join("");
+   const hookRef = hook ? `"${hook.toUpperCase()}"` : "the HOOK in uppercase";
+ 
+   return (
+@@ -336,7 +384,9 @@
+     `and a Google Flow (Veo) text-to-video prompt engineer.\n\n` +
+     hookLine +
+     topicLine +
+-    `FORMAT: ${f.name}\n\n` +
++    trendBlock +
++    formatLine +
++    `\n` +
+     `Build a 30-second Facebook Reel as THREE consecutive 10-second segments (0-10s, 10-20s, 20-30s).\n\n` +
+     `WHY THIS PAGE'S REELS GET LOW VIEWS, AND WHAT YOU MUST DO DIFFERENTLY:\n` +
+     `- FRAME ONE IS BLANK. Never start from an empty editor. At 0.0s segment 1 already shows the ` +
+@@ -369,8 +419,9 @@
+     `keep lines under about 40 characters and drop anything that is not the point.\n` +
+     `- State the exact banner text, the exact code line by line (which lines are already ` +
+     `visible at 0s and which type in), any callout, and which token is highlighted in which colour\n\n` +
+-    `SEGMENT ROLES (${f.name}):\n` +
+-    f.segments.map((s, i) => `- Segment ${i + 1} — ${s}\n`).join("") +
++    (f
++      ? `SEGMENT ROLES (${f.name}):\n` + f.segments.map((s, i) => `- Segment ${i + 1} — ${s}\n`).join("")
++      : `SEGMENT ROLES: use the three segment roles of the format you chose above.\n`) +
+     `\nReturn your answer in EXACTLY this shape and nothing else:\n\n` +
+     // Placeholders are spelled as <…> slots and the TITLE is given literally:
+     // the old wording ("first segment prompt", `exactly "…", no emoji`) was
+@@ -387,10 +438,12 @@
+     `"Follow for more frontend fixes."\n` +
+     `DESCRIPTION: a Facebook caption — first line is the hook restated as a relatable one-liner ` +
+     `(it shows above the fold, so it must earn the tap on "See more"), then 3 lines using the ⚡ ` +
+-    `bullet character, then ${f.comment} (specific to this topic, answerable in one word or one ` +
++    `bullet character, then ${f ? f.comment : "a question that fits the chosen format"} (specific to this topic, answerable in one word or one ` +
+     `line — never "Thoughts?"), then 4-6 hashtags on the final line only\n` +
+     `TAGS: exactly 20 comma-separated tags\n` +
+     (topic ? "" : `TOPIC: the topic you picked, in one plain line (used to avoid repeats)\n`) +
++    (f ? "" : `FORMAT: <one of: ${Object.keys(FORMATS).join(", ")}>\n`) +
++    (hasTrends ? `INSPIRED_BY: <the video id of the Short you built on>\n` : "") +
+     `</META>\n\n` +
+     `Rules:\n` +
+     `- Only real, current web APIs and syntax. If unsure an API exists, pick a different example.\n` +

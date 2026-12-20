@@ -1,0 +1,30 @@
+# ─── secrets / local config ───────────────────────────────────────────────────
+.env
+.env.local
+*.env
+
+# ─── generated media ──────────────────────────────────────────────────────────
+clips/
+final.mp4
+voiceover.mp3
+*.mp4
+*.mp3
+capcut-*.png
+
+# ─── pipeline state & artefacts ───────────────────────────────────────────────
+output/
+flow-metadata.txt
+.topic-history.json
+.tip-history.json
+.trend-cache.json
+.trend-used.json
+
+# ─── scheduling ───────────────────────────────────────────────────────────────
+.cron.lock
+
+# ─── node ─────────────────────────────────────────────────────────────────────
+node_modules/
+npm-debug.log*
+flow-prompts.json
+capcut-signed-out.png
+flow-signed-out.png

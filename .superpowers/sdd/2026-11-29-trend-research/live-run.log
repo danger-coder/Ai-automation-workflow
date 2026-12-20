@@ -1,0 +1,71 @@
+[2026-11-29T07:36:24.226Z] ══════════════════════════════════════════════
+[2026-11-29T07:36:24.226Z]  ChatGPT → Google Flow Automation Pipeline    
+[2026-11-29T07:36:24.227Z] ══════════════════════════════════════════════
+[2026-11-29T07:36:24.227Z] Mode requested : auto
+
+[2026-11-29T07:36:24.239Z] No debuggable Chrome on port 9223 — starting one so logins persist …
+[2026-11-29T07:36:24.244Z] [SESSION] No debuggable Chrome on port 9223 — starting one on the automation profile …
+[2026-11-29T07:36:24.245Z] [SESSION] Using /opt/google/chrome/chrome
+[2026-11-29T07:36:25.796Z] Started a managed Chrome on the automation profile (cookies persist here).
+[2026-11-29T07:36:25.810Z] Found a debuggable Chrome at http://127.0.0.1:9223 (Chrome/156.0.8078.79).
+[2026-11-29T07:36:25.811Z] Attaching over CDP — using your live, already-logged-in session.
+[2026-11-29T07:36:26.133Z] Your browser already has 1 tab(s) — those are left alone.
+[2026-11-29T07:36:26.391Z] Downloads steered to /var/www/html/projects/project ideas/flow-pipline/output/downloads
+[2026-11-29T07:36:26.391Z] Attached. Your existing tabs are untouched.
+
+[2026-11-29T07:36:26.391Z] Checking ChatGPT login state …
+[2026-11-29T07:36:36.650Z] ✔ ChatGPT login confirmed.
+
+[2026-11-29T07:36:36.650Z] Stages to run : chatgpt
+
+[2026-11-29T07:36:36.650Z] Preflight : checking ChatGPT …
+[2026-11-29T07:36:36.657Z] [PREFLIGHT] ✔ Browser: attached to Chrome/156.0.8078.79
+[2026-11-29T07:36:48.214Z] [PREFLIGHT] ✔ ChatGPT: signed in
+[2026-11-29T07:36:48.225Z] Preflight ✔ Browser: attached to Chrome/156.0.8078.79
+[2026-11-29T07:36:48.225Z] Preflight ✔ ChatGPT: signed in
+[2026-11-29T07:36:48.225Z] Preflight ✔ all required services ready.
+
+[2026-11-29T07:36:48.226Z] STEP 0 ▶ Researching trending Shorts (5 queries, 5 channels) …
+[2026-11-29T07:36:48.227Z] STEP 0 ▶ (research reused from cache)
+[2026-11-29T07:36:48.227Z] STEP 0 ▶   255K  Are we over-engineering with modern CSS?
+[2026-11-29T07:36:48.227Z] STEP 0 ▶   5.2M  the untold history of web development
+[2026-11-29T07:36:48.227Z] STEP 0 ▶   275K  Must Have Tailwind Plugin For Responsive Design
+[2026-11-29T07:36:48.227Z] STEP 0 ▶   186K  This Is Why You Must Derive Your TypeScript Types
+[2026-11-29T07:36:48.227Z] STEP 0 ▶   5.3M  Created Reptile | HTML | CSS | Javascript #youtubeshorts #trending #coding #animation #ai #learning
+[2026-11-29T07:36:48.227Z] STEP 0 ✔ 10 trending Short(s) handed to ChatGPT.
+[2026-11-29T07:36:48.228Z] STEP 1 ▶ Hook  : (ChatGPT invents one)
+[2026-11-29T07:36:48.228Z] STEP 1 ▶ Topic : (ChatGPT picks one)
+[2026-11-29T07:36:48.228Z] STEP 1 ▶ Format: ChatGPT picks [trend]
+[2026-11-29T07:36:48.228Z] STEP 1 ▶ ChatGPT picks the strongest trending Short and builds an original Reel on it.
+[2026-11-29T07:36:48.228Z] STEP 1 ▶ Navigating to ChatGPT …
+[2026-11-29T07:36:53.717Z] STEP 1 ▶ Filling the prompt …
+[2026-11-29T07:36:57.246Z] STEP 1 ▶ Submitting …
+[2026-11-29T07:36:58.434Z] STEP 1 ▶ Waiting for ChatGPT to start replying …
+[2026-11-29T07:37:04.557Z] STEP 1 ▶ Reply started. Waiting for it to finish …
+[2026-11-29T07:37:26.349Z] STEP 1 ▶ Raw response received (5022 chars). Parsing …
+[2026-11-29T07:37:26.351Z] STEP 1 ▶ ChatGPT chose format: Before vs after
+[2026-11-29T07:37:26.352Z] STEP 1 ▶ Inspired by: https://www.youtube.com/shorts/4CYkhXIDxeQ
+[2026-11-29T07:37:26.354Z] STEP 1 ▶ Metadata saved to ./flow-metadata.txt
+[2026-11-29T07:37:26.354Z] STEP 1 ▶ Title: Stop Duplicating Your TypeScript Types
+[2026-11-29T07:37:26.354Z] STEP 1 ▶ ChatGPT picked topic: Deriving a TypeScript union from an as const array using typeof array[number] instead of maintaining a separate manually duplicated union.
+[2026-11-29T07:37:26.357Z] STEP 1 ▶ Prompt 1 (1297 chars): "Vertical 9:16 video, exactly 10 seconds. A static VS Code Dark theme editor fills the enti…"
+[2026-11-29T07:37:26.357Z] STEP 1 ▶ Prompt 2 (1272 chars): "Vertical 9:16 video, exactly 10 seconds. Continue the same static VS Code Dark theme edito…"
+[2026-11-29T07:37:26.357Z] STEP 1 ▶ Prompt 3 (1085 chars): "Vertical 9:16 video, exactly 10 seconds. Continue the same static VS Code Dark theme edito…"
+[2026-11-29T07:37:26.359Z] STEP 1 ▶ Prompts cached to ./flow-prompts.json (reusable if a later stage fails).
+[2026-11-29T07:37:26.359Z] STEP 1 ✔ Successfully extracted 3 prompts.
+[2026-11-29T07:37:26.359Z] STEP 2 ▶ skipped (not in FLOW_STEPS).
+[2026-11-29T07:37:26.359Z] STEP 3 ▶ skipped (not in FLOW_STEPS).
+[2026-11-29T07:37:26.359Z] STEP 4 ▶ skipped (not in FLOW_STEPS).
+[2026-11-29T07:37:26.359Z] STEP 5 ▶ skipped (not in FLOW_STEPS).
+[2026-11-29T07:37:26.359Z] STEP 6 ▶ skipped (not in FLOW_STEPS).
+[2026-11-29T07:37:26.359Z] STEP 7 ▶ skipped (not in FLOW_STEPS).
+[2026-11-29T07:37:26.359Z] 
+══════════════════════════════════════════════
+[2026-11-29T07:37:26.359Z]  ✔ Pipeline complete! Check Google Flow.      
+[2026-11-29T07:37:26.360Z] ══════════════════════════════════════════════
+[2026-11-29T07:37:26.504Z] Closed tab: chatgpt.com
+[2026-11-29T07:37:26.504Z] Tab cleanup: closed 1 tab(s) this run opened.
+
+[2026-11-29T07:37:26.504Z] Attached over CDP — your own tabs are untouched and the browser stays open.
+[2026-11-29T07:37:26.504Z] Detaching now.
+

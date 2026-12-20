@@ -1,0 +1,29 @@
+{
+  "type": "module",
+  "dependencies": {
+    "ffmpeg-static": "^5.3.0",
+    "playwright": "^1.62.1"
+  },
+  "name": "flow-pipline",
+  "private": true,
+  "scripts": {
+    "setup": "node fb/setup.mjs",
+    "preflight": "node fb/preflight.mjs",
+    "pipeline": "node flow-pipeline.mjs",
+    "facebook:login": "node fb/login.mjs",
+    "facebook:test": "node fb/test.mjs",
+    "facebook:probe": "node fb/probe.mjs",
+    "facebook:publish": "node fb/publish.mjs",
+    "facebook:tip": "node fb/publish.mjs --workflows=tip",
+    "facebook:reel": "node fb/publish.mjs --workflows=reel",
+    "facebook:dry": "node fb/publish.mjs --dry-run",
+    "facebook:card": "node fb/publish.mjs --dry-run --image-source=card",
+    "youtube": "node fb/youtube.mjs",
+    "youtube:dry": "YT_DRY_RUN=1 node fb/youtube.mjs",
+    "tabs:clean": "node fb/tabs.mjs",
+    "profiles": "node fb/profiles.mjs"
+  },
+  "engines": {
+    "node": ">=20.12"
+  }
+}

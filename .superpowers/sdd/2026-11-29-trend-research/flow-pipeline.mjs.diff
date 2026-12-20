@@ -1,0 +1,111 @@
+--- .superpowers/sdd/2026-11-29-trend-research/backup/flow-pipeline.mjs	2026-11-29 13:17:52.123042524 +0545
++++ flow-pipeline.mjs	2026-11-29 13:21:04.141148265 +0545
+@@ -26,7 +26,8 @@
+ // .env had no effect and the run kept trying to switch to a stale model name.
+ import "./fb/config.mjs";
+ import { looksLikeMp4 } from "./fb/video.mjs";
+-import { pickPlan, buildMasterPrompt, rememberTopic, HISTORY_SIZE, FORMATS } from "./fb/hooks.mjs";
++import { pickPlan, buildMasterPrompt, rememberTopic, readPlanMeta, HISTORY_SIZE, FORMATS } from "./fb/hooks.mjs";
++import { researchTrends, rememberTrend, trendConfig, formatViews } from "./fb/trends.mjs";
+ import { fitScript, fitAudio, VO_MAX_WORDS } from "./fb/audio.mjs";
+ import { askChatGPT, composer as chatgptComposer } from "./fb/chatgpt.mjs";
+ 
+@@ -165,13 +166,41 @@
+ 
+ // ─── HOOK + TOPIC + FORMAT ───────────────────────────────────────────────────
+ // The Reel is planned hook-first — see fb/hooks.mjs for the bank, the
+-// formats and why. VIDEO_TOPIC is a `let` because in "generated" mode
+-// ChatGPT picks the topic itself and STEP 1 fills it in from the reply.
+-const PLAN = pickPlan();
+-let VIDEO_HOOK = PLAN.hook;
+-let VIDEO_TOPIC = PLAN.topic;
+-
+-const MASTER_PROMPT = buildMasterPrompt({ ...PLAN, aspect: FLOW_ASPECT, delimiter: DELIMITER });
++// formats and why. The plan is built inside STEP 1 by planReel(), because
++// trend mode first researches what Shorts are performing (fb/trends.mjs) and
++// that needs the network. In "trend" and "generated" modes ChatGPT picks the
++// topic itself and STEP 1 fills VIDEO_TOPIC in from the reply.
++let PLAN = null;
++let VIDEO_HOOK = null;
++let VIDEO_TOPIC = null;
++
++async function planReel() {
++  const mode = (process.env.FLOW_HOOK_MODE || "trend").toLowerCase();
++  let trends = [];
++  if (mode === "trend" && !process.env.FLOW_HOOK && !process.env.FLOW_TOPIC) {
++    const cfg = trendConfig();
++    log(`STEP 0 ▶ Researching trending Shorts (${cfg.queries.length} queries, ${cfg.channels.length} channels) …`);
++    const r = await researchTrends();
++    trends = r.trends;
++    if (r.fromCache) log("STEP 0 ▶ (research reused from cache)");
++    trends.slice(0, 5).forEach((t) => log(`STEP 0 ▶ ${formatViews(t.views).padStart(6)}  ${t.title}`));
++    r.errors.forEach((e) => log(`STEP 0 ⚠ ${e}`));
++    if (trends.length === 0) {
++      if (process.env.FLOW_TREND_REQUIRED === "1") {
++        throw new Error(
++          "STEP 0 ✖ No trending Shorts found and FLOW_TREND_REQUIRED=1 — stopping before any credits are spent."
++        );
++      }
++      log("STEP 0 ⚠ No trend data — falling back to the hook bank / generated topics.");
++    } else {
++      log(`STEP 0 ✔ ${trends.length} trending Short(s) handed to ChatGPT.`);
++    }
++  }
++  PLAN = pickPlan({ trends });
++  VIDEO_HOOK = PLAN.hook;
++  VIDEO_TOPIC = PLAN.topic;
++  return buildMasterPrompt({ ...PLAN, aspect: FLOW_ASPECT, delimiter: DELIMITER });
++}
+ 
+ const CHATGPT_GENERATION_TIMEOUT_MS = 60_000;
+ // Gap between Flow submissions. 45 s came from the first version of the
+@@ -393,10 +422,13 @@
+ // ─── STEP 1 – ChatGPT prompt extraction ──────────────────────────────────────
+ 
+ async function extractPromptsFromChatGPT(page) {
++  const MASTER_PROMPT = await planReel();
+   log(`STEP 1 ▶ Hook  : ${VIDEO_HOOK || "(ChatGPT invents one)"}`);
+   log(`STEP 1 ▶ Topic : ${VIDEO_TOPIC || "(ChatGPT picks one)"}`);
+-  log(`STEP 1 ▶ Format: ${FORMATS[PLAN.format].name} [${PLAN.source}]`);
+-  if (PLAN.source !== "forced") {
++  log(`STEP 1 ▶ Format: ${FORMATS[PLAN.format]?.name ?? "ChatGPT picks"} [${PLAN.source}]`);
++  if (PLAN.source === "trend") {
++    log("STEP 1 ▶ ChatGPT picks the strongest trending Short and builds an original Reel on it.");
++  } else if (PLAN.source !== "forced") {
+     log(`STEP 1 ▶ Picked at random, avoiding the last ${HISTORY_SIZE} topic(s).`);
+   }
+   log("STEP 1 ▶ Navigating to ChatGPT …");
+@@ -424,8 +456,17 @@
+     // field back on its own line so the file is readable and greppable.
+     let meta = metaMatch[1]
+       .trim()
+-      .replace(/\s*(TITLE|VOICEOVER|DESCRIPTION|TAGS|TOPIC):\s*/gi, (m, key) => `\n${key.toUpperCase()}: `)
++      .replace(/\s*(TITLE|VOICEOVER|DESCRIPTION|TAGS|TOPIC|FORMAT|INSPIRED_BY):\s*/gi, (m, key) => `\n${key.toUpperCase()}: `)
+       .trim();
++    // FORMAT / INSPIRED_BY are plan bookkeeping, not publishing metadata:
++    // read them, then keep them out of flow-metadata.txt.
++    const planMeta = readPlanMeta(meta, PLAN.format);
++    if (!PLAN.format) log(`STEP 1 ▶ ChatGPT chose format: ${FORMATS[planMeta.format].name}`);
++    PLAN.format = planMeta.format;
++    PLAN.inspiredBy = planMeta.inspiredBy;
++    if (PLAN.inspiredBy) log(`STEP 1 ▶ Inspired by: https://www.youtube.com/shorts/${PLAN.inspiredBy}`);
++    else if (PLAN.source === "trend") log("STEP 1 ⚠ ChatGPT did not say which trending Short it built on.");
++    meta = meta.replace(/^(FORMAT|INSPIRED_BY):.*$\n?/gim, "").trim();
+     // ChatGPT has echoed the template's instruction as the title
+     // ('exactly "Hook", no emoji, nothing added'). A known hook IS the title;
+     // otherwise keep only the quoted part and drop any trailing instruction.
+@@ -522,12 +563,13 @@
+   );
+   // Record it only now — a failed parse should not burn the topic.
+   if (PLAN.source !== "forced" && VIDEO_TOPIC) rememberTopic(VIDEO_TOPIC);
++  if (PLAN.inspiredBy) rememberTrend(PLAN.inspiredBy);
+ 
+   try {
+     writeFileSync(
+       PROMPTS_CACHE_FILE,
+       JSON.stringify(
+-        { topic: VIDEO_TOPIC, hook: VIDEO_HOOK, format: PLAN.format, source: PLAN.source, at: new Date().toISOString(), prompts: final },
++        { topic: VIDEO_TOPIC, hook: VIDEO_HOOK, format: PLAN.format, source: PLAN.source, inspiredBy: PLAN.inspiredBy || null, at: new Date().toISOString(), prompts: final },
+         null, 2
+       ) + "\n",
+       "utf8"

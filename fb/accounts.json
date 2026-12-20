@@ -1,0 +1,25 @@
+{
+  "_comment": "Each account = its own Chrome user-data-dir, its own debug port, AND its own resources. Switching the browser alone is NOT enough: the Flow project id is owned by one Google account, so running account B against account A's project returns flow.google.com/404?reason=project. Select with --account=<name>. flowProject sets FB_FLOW_PROJECT_URL; leave \"\" to fall back to .env. youtubeChannel (UC… id) sets YT_CHANNEL_ID — only the account whose Google login can open that channel in YouTube Studio should carry it; accounts without one skip the YouTube stage.",
+  "accounts": {
+    "dev": {
+      "email": "developerkaran6@gmail.com",
+      "dir": "~/.config/chrome-flow-automation",
+      "port": 9222,
+      "flowProject": "https://flow.google.com/project/80649bf5-4b8e-4905-b340-b07c94e04e30"
+    },
+    "chy": {
+      "email": "karanchy95@gmail.com",
+      "dir": "~/.config/chrome-flow-karanchy95",
+      "port": 9223,
+      "flowProject": "https://flow.google.com/project/7f55cc3c-edf4-458a-aa06-ae87f95102b1",
+      "youtubeChannel": "UCe5pdoAgS4A_07D1rguDBTw",
+      "youtubeHandle": "@frontendtutorialhub"
+    },
+    "tharu": {
+      "email": "karantharu9854@gmail.com",
+      "dir": "~/.config/chrome-flow-karantharu9854",
+      "port": 9224,
+      "flowProject": "https://flow.google.com/project/e34260e8-ca02-4219-942a-0d09c877668f"
+    }
+  }
+}
